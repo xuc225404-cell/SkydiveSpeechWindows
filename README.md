@@ -1,6 +1,33 @@
 # Skydive Speech for Windows
 
+**[下载 Windows x64 便携版 v0.1.0（ZIP）](https://github.com/xuc225404-cell/SkydiveSpeechWindows/releases/download/v0.1.0/SkydiveSpeechWindows-v0.1.0-win-x64.zip)** · [版本说明与校验值](https://github.com/xuc225404-cell/SkydiveSpeechWindows/releases/tag/v0.1.0) · [全部版本](https://github.com/xuc225404-cell/SkydiveSpeechWindows/releases)
+
 在 Windows 上使用 Skydive 时，这个工具会自动查找新出现的回复，用本机简体中文 OCR 识别文字，再用 Microsoft Huihui Desktop 朗读。无需框选区域或逐条点击朗读。支持托盘暂停和恢复、重复内容过滤以及语音失败重试。
+
+## 下载和运行
+
+**解压后双击 `SkydiveSpeech.exe` 即可运行。** 便携版无需安装 Visual Studio、Windows SDK 或其他编译工具。运行前请确认本机具备以下条件。
+
+| 项目 | 要求 |
+|---|---|
+| 系统 | 当前发布 Windows x64 版本，已在 Windows 11 x64 上测试。 |
+| Skydive | 能单独运行 Codex 自带的 Skydive。当前只识别安装在 WindowsApps 中的 OpenAI.Codex x64 包内的 Skydive。 |
+| 中文识别与朗读 | 需要 Windows 简体中文 OCR（`zh-Hans-CN`）和 Microsoft Huihui Desktop（慧慧桌面语音）。这些组件和 Skydive 由本机提供，未打包在 ZIP 中。 |
+
+1. 从上方链接下载，或在 Releases 的 **Assets** 中选择 `SkydiveSpeechWindows-v0.1.0-win-x64.zip`。GitHub 自动生成的 `Source code` 压缩包只含源码。
+2. 在资源管理器中右键选择“全部解压”。文件夹内应有 `SkydiveSpeech.exe`、中文说明 `QuickStart.txt` 和 `LICENSE`。
+3. 双击 **SkydiveSpeech.exe**，保持控制台打开，可以最小化。看到“等待全屏回复层”或“正在监听回复层”后，再向 Skydive 提问。启动时已显示的文字会跳过。
+4. 单击托盘图标暂停或继续，右键菜单退出。以后直接双击同一程序。更新时先从托盘退出旧版，再把新包解压到新文件夹运行。
+
+如果窗口一闪而过，请先检查托盘中是否已有实例，再在解压目录打开 PowerShell 运行 `.\SkydiveSpeech.exe`，查看启动提示。若提示加载失败，请检查上表中的系统组件和音频输出。只有 Skydive 小工具栏时，程序会等待全屏回复层出现。
+
+本版未做代码签名。如需核对下载文件，在 ZIP 所在目录打开 PowerShell，运行以下命令并与版本说明中的 SHA-256 对照。若不一致，请勿运行。
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\SkydiveSpeechWindows-v0.1.0-win-x64.zip
+```
+
+## 当前体验
 
 **当前为实验版，真实 Skydive 回复从出现到扬声器出声的延迟仍待验证。** 在已连接的 4K 透明测试窗口中，从绘制短句到提交语音的中位耗时由 1,060.8 毫秒降至 192.0 毫秒，降低约 82%。[查看测试条件和分项结果](#朗读延迟)。
 
@@ -8,43 +35,26 @@
 
 本项目参考 [Skydive Speech 的 Mac 版交互](https://github.com/bdjben/Skydive-Speech)，使用 C++17 和 Windows 自带组件独立实现，采用 [MIT 许可证](LICENSE)。请先准备好可单独运行的 Skydive。
 
-## 首次使用
-
-仓库仅提供源码和脚本。首次启动会在本地编译，请先确认以下条件。
-
-| 项目 | 当前支持或测试条件 |
-|---|---|
-| 系统与应用 | 在 Windows 11 x64 和 Codex 自带的 Skydive 上测试。当前窗口筛选要求 WindowsApps 中的 OpenAI.Codex x64 包路径。 |
-| 编译环境 | Visual Studio 2022 的“使用 C++ 的桌面开发”组件、x64 MSVC 和包含 C++/WinRT 的 Windows SDK。脚本用 `vswhere.exe` 查找工具链。 |
-| 中文识别与语音 | Windows 简体中文 OCR（`zh-Hans-CN`）和 Microsoft Huihui Desktop（慧慧桌面语音）。缺少其中一项时，日常模式无法正常启动。 |
-
-1. 获取仓库源码，解压或克隆到本地可写目录。保留根目录中的源码、头文件和脚本。
-2. 双击 **Start.cmd**。若缺少 `out\SkydiveSpeech.exe`，脚本会先调用 **build.cmd** 编译，再启动监听。脚本不下载依赖。
-3. 等控制台显示“等待全屏回复层”或“正在监听回复层”，再正常向 Skydive 提问。启动时已经显示的内容会跳过。新回复出现后，给文字留一点稳定时间。
-4. 可以最小化控制台。单击托盘图标暂停或继续，右键菜单退出。关闭程序后若要再次使用，重新双击 **Start.cmd**。
-
-**从旧版更新时**，请先从托盘退出程序，更新源码后在项目目录运行 `.\build.cmd`。编译成功后再双击 **Start.cmd**。如果保留了旧的可执行文件，直接双击启动脚本会继续运行旧版。
-
 ## 日常控制
 
 | 操作 | 方法 |
 |---|---|
 | 暂停或恢复 | 单击托盘图标，或在控制台有焦点时按 **P**。暂停期间停止捕获和播放。恢复后继续未读完的语音，跳过这时已经显示的内容。 |
 | 退出 | 托盘右键选择退出，或在控制台按 **Q**。退出后清空内存中的播放队列和去重历史。 |
-| 只看识别计数 | 先退出日常实例，在项目目录运行 `.\out\SkydiveSpeech.exe --silent`。此模式不加载语音，也不显示回复正文。 |
+| 只看识别计数 | 先退出日常实例，在便携版解压目录运行 `.\SkydiveSpeech.exe --silent`。此模式不加载语音，也不显示回复正文。 |
 
-如果只能看到 Skydive 的小工具栏，程序显示“等待全屏回复层”是正常的。托盘图标可能在折叠菜单中。程序只允许一个监听实例，切换模式前请先退出已有实例。
+托盘图标可能在折叠菜单中。程序只允许一个监听实例，切换模式前请先退出已有实例。
 
 ## 验证真实回复
 
-先退出日常实例，再双击 **Check.cmd**。等控制台显示监听或等待状态后，让 Skydive 只回复一次“春天来了，花儿开了”，保留约 10 秒。请使用无隐私的测试内容。此模式和日常模式都会朗读检测到的新文字。固定句子仅用于验收统计，识别算法不会按这句话纠正文字。
+先退出日常实例，在便携版解压目录打开 PowerShell，运行 `.\SkydiveSpeech.exe --trial`。如果使用源码版，也可以双击 **Check.cmd**。等控制台显示监听或等待状态后，让 Skydive 只回复一次“春天来了，花儿开了”，保留约 10 秒。请使用无隐私的测试内容。此模式和日常模式都会朗读检测到的新文字。固定句子仅用于验收统计，识别算法不会按这句话纠正文字。
 
 - 最长等待 180 秒。命中整句后再观察最多 15 秒。如果截止时还有待播语音，最多再等待 30 秒。可以按 Ctrl+C 提前退出。
 - `spokenFirst`、`spokenSecond`、`exact` 分别表示播放任务的前半句、后半句和整句文字是否匹配。忽略一般中文标点。1 表示匹配。还需要用耳朵确认实际发音、漏字与重读。
 - `events` 是完成的任务数，`matched` 是匹配次数，`retries` 是重试次数，`failed` 是最终未成功的任务数。`voiceDone=1` 表示有任务完成且语音队列已清空，无最终失败。没有录音或听感自动评估。
 - 在 `--trial` 和 `--silent` 模式下，`new=1` 表示新内容已入队。`regionAgeMs` 是从程序首次检测到本轮区域变化到作出入队判断的时长。它不含发现窗口之前的等待、语音排队和设备播放时间。
 - 只有完成一次且匹配一次、无捕获或识别异常、无未完成和最终失败任务时，测试返回 0。没有新回复返回 3，结果不符或运行异常返回 1，参数或实例冲突返回 2。
-- 测试结束后，双击 **Start.cmd** 回到日常模式。
+- 测试结束后，重新双击 **SkydiveSpeech.exe** 回到日常模式。
 
 ## 工作原理与隐私
 
@@ -57,13 +67,17 @@
 - [播放队列](playback.h) 使用 [本机慧慧桌面语音](speech.h)。正在播放、等待重试和已排队的内容不会重复提交。确认 SAPI 完成后才进入已播历史，至多保留 64 条、90 秒。启动与恢复时的旧内容也会被抑制。一次失败后约 0.75 秒重试，第二次失败后约 1.5 秒重试。第三次仍失败就提示并跳过，不会将失败条目写入已播历史。
 - 程序不联网、不需要密钥、不录音、不保存截图或回复正文，不设置开机启动。Skydive 自身的联网和屏幕共享行为由其自身控制。
 
-## 构建与回归
+## 从源码构建与回归测试
 
-本次测试环境为 Windows 11 构建 26200、OpenAI.Codex 26.1215.4371.0、Visual Studio 2022 Community x64 MSVC 14.44 和 Windows SDK 10.0.26100.0。运行需要本机简体中文 OCR 和 Microsoft Huihui Desktop。构建使用本机 C++/WinRT，无第三方包。先退出正在运行的实例再构建。Start.cmd 只在缺少程序时编译。
+仅自行编译时才需要 Visual Studio 2022 的“使用 C++ 的桌面开发”组件、x64 MSVC 和带 C++/WinRT 的 Windows SDK。解压或克隆源码后，在项目根目录运行下列命令。脚本使用 `vswhere.exe` 查找本机工具链，不下载依赖。主程序通过 `/MT` 静态链接 MSVC 运行库。
+
+本次测试环境为 Windows 11 构建 26200、OpenAI.Codex 26.1215.4371.0、Visual Studio 2022 Community x64 MSVC 14.44 和 Windows SDK 10.0.26100.0。先退出正在运行的实例再构建。源码版可双击 **Start.cmd** 启动，它只在缺少程序时编译。更新源码后请主动重新构建。
 
 ```powershell
 .\build.cmd             # 只构建主程序
+.\build.cmd package     # 构建主程序，在 out 目录生成便携 ZIP 并显示 SHA-256
 .\build.cmd all         # 同时构建四个测试工具
+.\out\SkydiveSpeech.exe # 运行源码版
 .\out\tests.exe         # 功能、模拟故障、内存语音测试，不发声
 .\out\ocr_check.exe     # 384 张合成图和 96 张附加合成图
 .\out\latency.exe       # 自建 4K 透明窗口，测试从显示文字到语音合成的耗时，静音

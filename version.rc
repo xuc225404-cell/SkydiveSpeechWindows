@@ -1,0 +1,32 @@
+#include <windows.h>
+
+#define APP_VERSION 0,1,0,0
+#define APP_VERSION_TEXT "0.1.0"
+
+1 VERSIONINFO
+ FILEVERSION APP_VERSION
+ PRODUCTVERSION APP_VERSION
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Skydive Speech for Windows"
+            VALUE "FileVersion", APP_VERSION_TEXT
+            VALUE "InternalName", "SkydiveSpeech"
+            VALUE "LegalCopyright", "Copyright (c) 2026 xuc225404-cell"
+            VALUE "OriginalFilename", "SkydiveSpeech.exe"
+            VALUE "ProductName", "Skydive Speech for Windows"
+            VALUE "ProductVersion", APP_VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

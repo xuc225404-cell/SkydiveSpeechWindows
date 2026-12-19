@@ -21,11 +21,15 @@
 
 如果窗口一闪而过，请先检查托盘中是否已有实例，再在解压目录打开 PowerShell 运行 `.\SkydiveSpeech.exe`，查看启动提示。若提示加载失败，请检查上表中的系统组件和音频输出。只有 Skydive 小工具栏时，程序会等待全屏回复层出现。
 
-本版未做代码签名。如需核对下载文件，在 ZIP 所在目录打开 PowerShell，运行以下命令并与版本说明中的 SHA-256 对照。若不一致，请勿运行。
+**v0.1.0 未签名**，Windows 可能提示“未知发布者”。计划申请 SignPath Foundation 免费签名，目前尚未获批。签名范围、审批人和隐私说明见 [Code signing policy](CODE_SIGNING.md)。
+
+如需核对下载文件，在 ZIP 所在目录打开 PowerShell，运行以下命令并与版本说明中的 SHA-256 对照。若不一致，请勿运行。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\SkydiveSpeechWindows-v0.1.0-win-x64.zip
 ```
+
+卸载时先从托盘退出，再删除解压目录。
 
 ## 当前体验
 
@@ -77,7 +81,9 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\SkydiveSpeechWindows-v0.1.0-win-x6
 .\build.cmd             # 只构建主程序
 .\build.cmd package     # 构建主程序，在 out 目录生成便携 ZIP 并显示 SHA-256
 .\build.cmd all         # 同时构建四个测试工具
+.\build.cmd all package # 与自动构建一致，编译全部程序并打包便携版
 .\out\SkydiveSpeech.exe # 运行源码版
+.\out\tests.exe --core  # 只测试文本、去重、播放重试和等待规则，无需中文 OCR 或语音
 .\out\tests.exe         # 功能、模拟故障、内存语音测试，不发声
 .\out\ocr_check.exe     # 384 张合成图和 96 张附加合成图
 .\out\latency.exe       # 自建 4K 透明窗口，测试从显示文字到语音合成的耗时，静音
@@ -86,6 +92,14 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\SkydiveSpeechWindows-v0.1.0-win-x6
 ```
 
 背景对照只对 Skydive 窗口取帧。保持回复静止，对照切换前后的像素变化和干扰短语，预期两行均为 `changed=0`、`interference=0`，没有合适窗口时返回 5。有动画或回复在切换期间消失时，应另选静止时段。此工具只做隔离检查，不能替代真实朗读验收。
+
+### GitHub Actions 自动构建
+
+[Windows x64 工作流](https://github.com/xuc225404-cell/SkydiveSpeechWindows/actions/workflows/windows.yml) 在公开仓库推送到 `main`、推送 `v*` 标签或向 `main` 提交拉取请求时运行。维护者也可在该页选择 **Run workflow** 手动触发。
+
+工作流使用 GitHub 标准 Windows 运行器编译主程序和四个测试工具，执行 `tests.exe --core`，再[核对便携包](.github/scripts/verify-package.ps1)中的三个文件、程序版本和标签，并在运行摘要中输出 ZIP 的 SHA-256。可在本机项目根目录执行 `.\build.cmd all package`、`.\out\tests.exe --core` 和 `.\.github\scripts\verify-package.ps1` 复查。
+
+推送和手动构建的未签名 ZIP 在对应运行的 **Artifacts** 中保留 1 天。拉取请求只做构建和检查。工作流不会自动签名或发布版本。每次构建的校验值可能不同，请用对应运行或发布页的校验值。中文 OCR、慧慧语音和真实 Skydive 回复仍需在具备相应环境的 Windows 电脑上验证。
 
 ## 限制
 

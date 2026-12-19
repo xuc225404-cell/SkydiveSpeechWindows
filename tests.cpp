@@ -110,14 +110,16 @@ void failureTests(){
     expect(q.pump(fake,5600)==L"失败测试","fresh delivery after exhausted retries");
 }
 
-void timingTests(OcrEngine const& engine){
+void settleTests(){
     expect(Track::settle(L"文件已经保存成功。",true)==100,"clear sentence boundary");
     expect(Track::settle(sentence,false)==800,"no fast path without corroboration");
     expect(Track::settle(L"春天来了，",true)==800&&Track::settle(L"好了。",true)==800,
            "open clause and short prefix wait");
     expect(Track::settle(L"现在气温是-12",true)==800&&Track::settle(L"现在是三点",true)==800&&
            Track::settle(L"请打开Word",true)==800,"unfinished numbers and words wait");
+}
 
+void timingTests(OcrEngine const& engine){
     auto message=draw(sentence,36,false,1);
     auto first=draw(L"春天来了",36,false,1);
     Frame blank{message.w,message.h,std::vector<Pixel>(message.data.size())};
@@ -227,8 +229,16 @@ int wmain(int argc,wchar_t** argv)try{
         Voice voice;voice.say(sentence);
         return voice.voice->WaitUntilDone(10000)==S_OK&&voice.finished()?0:1;
     }
-    auto engine=chinese();
-    textTests();failureTests();frameTests(engine);timingTests(engine);audioTest();
+    const bool core=argc==2&&!wcscmp(argv[1],L"--core");
+    if(argc!=1&&!core){
+        fprintf(stderr,"Usage: tests.exe [--core|--speaker]\n");
+        return 2;
+    }
+    textTests();failureTests();settleTests();
+    if(!core){
+        auto engine=chinese();
+        frameTests(engine);timingTests(engine);audioTest();
+    }
     printf("passed=%d failed=%d\n",checked-failures,failures);
     return failures?1:0;
 }catch(hresult_error const& e){printf("HRESULT=%08x\n",unsigned(e.code()));return 1;}

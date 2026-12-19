@@ -37,7 +37,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\SkydiveSpeechWindows-v0.1.0-win-x6
 
 文字出现后仍有一点延迟。程序收到新帧就开始处理，多份识别结果一致的中文短句通常需稳定 100 至 300 毫秒。很短的文字、可能还没写完的数字和识别分歧较大的内容可能需要约 800 毫秒。首次连接回复层、动画、语音排队和音频设备还会增加等待时间。
 
-本项目参考 [Skydive Speech 的 Mac 版交互](https://github.com/bdjben/Skydive-Speech)，使用 C++17 和 Windows 自带组件独立实现，采用 [MIT 许可证](LICENSE)。请先准备好可单独运行的 Skydive。
+本项目参考 [Skydive Speech 的 Mac 版交互](https://github.com/bdjben/Skydive-Speech)，使用 C++ 和 Windows 自带组件独立实现，采用 [MIT 许可证](LICENSE)。请先准备好可单独运行的 Skydive。
 
 ## 日常控制
 
@@ -73,7 +73,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\SkydiveSpeechWindows-v0.1.0-win-x6
 
 ## 从源码构建与回归测试
 
-仅自行编译时才需要 Visual Studio 2022 的“使用 C++ 的桌面开发”组件、x64 MSVC 和带 C++/WinRT 的 Windows SDK。解压或克隆源码后，在项目根目录运行下列命令。脚本使用 `vswhere.exe` 查找本机工具链，不下载依赖。主程序通过 `/MT` 静态链接 MSVC 运行库。
+仅自行编译时才需要 Visual Studio 2022 或更高版本的“使用 C++ 的桌面开发”组件、x64 MSVC 和带 C++/WinRT 的 Windows SDK。解压或克隆源码后，在项目根目录运行下列命令。脚本使用 `vswhere.exe` 查找本机工具链，不下载依赖。当前源码以 C++20 模式编译，使用标准协程头文件，主程序通过 `/MT` 静态链接 MSVC 运行库。
 
 本次测试环境为 Windows 11 构建 26200、OpenAI.Codex 26.1215.4371.0、Visual Studio 2022 Community x64 MSVC 14.44 和 Windows SDK 10.0.26100.0。先退出正在运行的实例再构建。源码版可双击 **Start.cmd** 启动，它只在缺少程序时编译。更新源码后请主动重新构建。
 

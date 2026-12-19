@@ -17,7 +17,7 @@ if /i "%~2"=="package" goto package
 exit /b 0
 
 :compile
-cl /nologo /std:c++17 /permissive- /EHsc /utf-8 /O2 /MT /W4 /DUNICODE /D_UNICODE /Fo:out\%1.obj /Fe:out\%2.exe %1.cpp %3 /link windowsapp.lib d3d11.lib user32.lib gdi32.lib ole32.lib sapi.lib shell32.lib dwmapi.lib
+cl /nologo /std:c++20 /permissive- /EHsc /utf-8 /O2 /MT /W4 /DUNICODE /D_UNICODE /Fo:out\%1.obj /Fe:out\%2.exe %1.cpp %3 /link windowsapp.lib d3d11.lib user32.lib gdi32.lib ole32.lib sapi.lib shell32.lib dwmapi.lib
 exit /b %errorlevel%
 
 :package

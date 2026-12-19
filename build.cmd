@@ -10,6 +10,7 @@ if /i not "%~1"=="all" exit /b 0
 call :compile tests tests || exit /b 1
 call :compile contrast contrast || exit /b 1
 call :compile ocr_check ocr_check || exit /b 1
+call :compile latency latency || exit /b 1
 exit /b 0
 
 :compile

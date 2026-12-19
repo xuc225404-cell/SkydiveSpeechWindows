@@ -2,10 +2,19 @@
 #include "fixture.h"
 
 static std::wstring fromOverlay(OcrEngine const& engine,Frame const& frame){
-    Marks m(frame);
-    if(m.regions.size()!=1)return {};
-    auto const& region=m.regions[0];
-    return readText(engine,region.crop(frame),region.mode());
+    // Exercise the production timer path, including early OCR and cached
+    // delivery. A still panel need not produce any further capture events.
+    Tracker tracker(false);
+    Playback queue;
+    tracker.update(frame,0);
+    if(tracker.tracks.size()!=1)return {};
+    ULONGLONG time=0;
+    for(int step=0;step<3&&tracker.tracks[0].dirty;++step){
+        time+=tracker.waitMs(time,1000);
+        tracker.process(frame,engine,queue,time,false,[]{return true;});
+    }
+    if(queue.pending.size()!=1)return {};
+    return queue.pending.front().part;
 }
 static void moreSentences(OcrEngine const& engine){
     int total=0,correct=0,strict=0;

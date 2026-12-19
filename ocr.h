@@ -220,7 +220,8 @@ inline std::wstring consensus(std::vector<std::wstring> const& variants){
     return result;
 }
 
-inline std::wstring readText(OcrEngine const& engine,Frame const& f,int mode,bool diagnostic=false){
+inline std::wstring readText(OcrEngine const& engine,Frame const& f,int mode,bool diagnostic=false,
+                             bool* corroborated=nullptr){
     Ink ink(f,mode);
     std::vector<std::wstring> v;
     v.push_back(recognizeInk(engine,ink,2));
@@ -246,6 +247,20 @@ inline std::wstring readText(OcrEngine const& engine,Frame const& f,int mode,boo
         }
     }
     auto answer=consensus(v);
+    // Timing hint only. Do not change the candidate set or the winning text.
+    if(corroborated){
+        auto key=keyOf(answer);
+        *corroborated=false;
+        if(readable(key)&&!fragments(key)){
+            *corroborated=std::count_if(v.begin(),v.end(),[&](auto const& a){return keyOf(a)==key;})>=2;
+            // A single intact reading can win over split glyphs. Check it at
+            // a different scale without feeding that new reading back into consensus.
+            if(!*corroborated&&ink.lineHeight>=7){
+                try{*corroborated=keyOf(recognizeInk(engine,ink,32./ink.lineHeight))==key;}
+                catch(hresult_error const&){/* Keep the original answer and the conservative delay. */}
+            }
+        }
+    }
     if(diagnostic)printf("ocrCandidates=%zu double=%zu native=%zu chosen=%zu fragments=%d\n",
         v.size(),keyOf(v[0]).size(),keyOf(v[1]).size(),keyOf(answer).size(),fragments(answer));
     return answer;

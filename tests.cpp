@@ -11,28 +11,22 @@ void expect(bool ok,const char* label){
 }
 
 void audioTest(){
-    Voice voice;
-    com_ptr<IStream> bytes;
-    check_hresult(CreateStreamOnHGlobal(nullptr,TRUE,bytes.put()));
-    com_ptr<ISpStream> stream;
-    check_hresult(CoCreateInstance(CLSID_SpStream,nullptr,CLSCTX_INPROC_SERVER,__uuidof(ISpStream),stream.put_void()));
-    WAVEFORMATEX fmt{WAVE_FORMAT_PCM,1,22050,44100,2,16,0};
-    check_hresult(stream->SetBaseStream(bytes.get(),SPDFID_WaveFormatEx,&fmt));
-    check_hresult(voice.voice->SetOutput(stream.get(),FALSE));
+    MemoryVoice sink;
+    auto& voice=sink.voice;
     Playback queue;
     std::wstring visible;
     queue.offer(sentence,visible,0,false);
     voice.pause(true);
     expect(queue.pump(voice,0).empty()&&queue.recent.empty(),"no premature SAPI completion");
     expect(voice.voice->WaitUntilDone(300)==S_FALSE,"SAPI paused");
+    auto done=voice.voice->SpeakCompleteEvent();
     voice.pause(false);
+    expect(done&&WaitForSingleObject(done,5000)==WAIT_OBJECT_0,"SAPI wakes the queue on completion");
     expect(voice.voice->WaitUntilDone(10000)==S_OK,"SAPI resumed");
     expect(queue.pump(voice,1000)==sentence&&queue.pending.empty()&&queue.recent.size()==1,
            "commit on SAPI completion");
-    STATSTG stat{};
-    check_hresult(bytes->Stat(&stat,STATFLAG_NONAME));
-    printf("PCM bytes=%llu\n",stat.cbSize.QuadPart);
-    expect(stat.cbSize.QuadPart>22050,"Huihui synthesized audio in memory");
+    printf("PCM bytes=%llu\n",sink.size());
+    expect(sink.size()>22050,"Huihui synthesized audio in memory");
 }
 
 void textTests(){
@@ -116,6 +110,61 @@ void failureTests(){
     expect(q.pump(fake,5600)==L"失败测试","fresh delivery after exhausted retries");
 }
 
+void timingTests(OcrEngine const& engine){
+    expect(Track::settle(L"文件已经保存成功。",true)==100,"clear sentence boundary");
+    expect(Track::settle(sentence,false)==800,"no fast path without corroboration");
+    expect(Track::settle(L"春天来了，",true)==800&&Track::settle(L"好了。",true)==800,
+           "open clause and short prefix wait");
+    expect(Track::settle(L"现在气温是-12",true)==800&&Track::settle(L"现在是三点",true)==800&&
+           Track::settle(L"请打开Word",true)==800,"unfinished numbers and words wait");
+
+    auto message=draw(sentence,36,false,1);
+    auto first=draw(L"春天来了",36,false,1);
+    Frame blank{message.w,message.h,std::vector<Pixel>(message.data.size())};
+    Tracker tracker(false);
+    Playback q;
+    auto tick=[&](ULONGLONG time,Frame const& f,bool fresh=false){
+        if(fresh)tracker.update(f,time);
+        tracker.process(f,engine,q,time,false,[]{return true;});
+    };
+    tick(0,message,true);
+    expect(tracker.waitMs(0,170)==50,"wake for OCR without another frame");
+    tick(50,message);
+    expect(q.pending.empty()&&tracker.waitMs(50,170)==100,"early scan inside settling time");
+    tick(149,message);
+    expect(q.pending.empty(),"do not submit before the deadline");
+    tick(150,message);
+    expect(q.pending.size()==1&&keyOf(q.pending.front().part)==keyOf(sentence),
+           "confirmed Chinese on a static frame at 150 ms");
+    tick(250,message,true);tick(350,blank,true);tick(400,message,true);tick(550,message);
+    expect(q.pending.size()==1,"no duplicate while queued across blank");
+    SilentOutput muted;
+    q.pump(muted,600);
+    tick(750,blank,true);tick(800,message,true);tick(1700,message);
+    expect(q.pending.empty()&&q.recent.size()==1,"no duplicate after completion and redisplay");
+
+    tracker=Tracker(false);q=Playback{};
+    tick(0,message,true);tick(50,message);tick(85,blank,true);tick(1000,blank);
+    expect(q.pending.empty(),"disappearing frame cancels cached OCR");
+    tick(1100,message,true);tick(1150,message);tick(1200,first,true);tick(1250,first);tick(1260,first);
+    expect(q.pending.empty(),"changed ink cancels prior submission deadline");
+    tick(1380,message,true);tick(1430,message);tick(1530,message);
+    expect(q.pending.empty(),"hold growing text through a short gap");
+    tick(1680,message);
+    expect(q.pending.size()==1&&keyOf(q.pending.front().part)==keyOf(sentence),
+           "rapid continuation delivered once as complete text");
+
+    tracker=Tracker(false);q=Playback{};
+    tick(0,first,true);tick(50,first);tick(850,first);
+    tick(900,message,true);tick(950,message);tick(1050,message);tick(1800,message);
+    expect(q.pending.size()==2&&keyOf(q.pending.front().part)==L"春天来了"&&
+           keyOf(q.pending.back().part)==L"花儿开了","late continuation queues only the suffix");
+
+    tracker=Tracker(true);q=Playback{};
+    tick(0,message,true);tick(50,message);tick(150,message);tick(1200,message,true);
+    expect(q.pending.empty()&&q.recent.size()==1,"fast startup baseline stays silent");
+}
+
 void frameTests(OcrEngine const& engine){
     auto message=draw(sentence,42,true);
     Frame blank{message.w,message.h,std::vector<Pixel>(message.data.size())};
@@ -178,7 +227,8 @@ int wmain(int argc,wchar_t** argv)try{
         Voice voice;voice.say(sentence);
         return voice.voice->WaitUntilDone(10000)==S_OK&&voice.finished()?0:1;
     }
-    textTests();failureTests();frameTests(chinese());audioTest();
+    auto engine=chinese();
+    textTests();failureTests();frameTests(engine);timingTests(engine);audioTest();
     printf("passed=%d failed=%d\n",checked-failures,failures);
     return failures?1:0;
 }catch(hresult_error const& e){printf("HRESULT=%08x\n",unsigned(e.code()));return 1;}

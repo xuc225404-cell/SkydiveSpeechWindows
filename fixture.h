@@ -1,6 +1,27 @@
 #pragma once
 #include "capture.h"
+#include "speech.h"
 #include <stdexcept>
+
+// Route SAPI to an in-memory PCM stream for silent tests.
+struct MemoryVoice {
+    Voice voice;
+    com_ptr<IStream> bytes;
+    com_ptr<ISpStream> stream;
+    MemoryVoice(){
+        check_hresult(CreateStreamOnHGlobal(nullptr,TRUE,bytes.put()));
+        check_hresult(CoCreateInstance(CLSID_SpStream,nullptr,CLSCTX_INPROC_SERVER,__uuidof(ISpStream),stream.put_void()));
+        WAVEFORMATEX fmt{WAVE_FORMAT_PCM,1,22050,44100,2,16,0};
+        check_hresult(stream->SetBaseStream(bytes.get(),SPDFID_WaveFormatEx,&fmt));
+        check_hresult(voice.voice->SetOutput(stream.get(),FALSE));
+    }
+    uint64_t size()const{
+        STATSTG stats{};
+        check_hresult(bytes->Stat(&stats,STATFLAG_NONAME));
+        return stats.cbSize.QuadPart;
+    }
+};
+
 inline Frame draw(std::wstring const& s,int size,bool dark,int bubble=0,const wchar_t* face=L"Microsoft YaHei"){
     Frame f{1280,360,{}};
     f.data.resize(f.w*f.h);

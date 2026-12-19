@@ -126,7 +126,8 @@ int wmain(int argc,wchar_t** argv) try {
             printf("HRESULT=0x%08X\n",unsigned(e.code()));
         }
         if(!paused){
-            auto text=voice?playback.pump(*voice,now):playback.pump(muted,now);
+            auto at=GetTickCount64();
+            auto text=voice?playback.pump(*voice,at):playback.pump(muted,at);
             if(!text.empty()){
                 ++count;
                 printf("%s #%d\n",silent?"检测到新文字":"语音处理完成",count);
@@ -143,7 +144,13 @@ int wmain(int argc,wchar_t** argv) try {
             }
         }
         fflush(stdout);
-        Sleep(170);
+        if(paused||!listening)Sleep(85);
+        else{
+            HANDLE done=nullptr;
+            if(voice&&voice->voice&&!playback.pending.empty()&&playback.pending.front().submitted)
+                done=voice->voice->SpeakCompleteEvent();
+            watcher.wait(!verify,done);
+        }
     }
     if(verify){
         bool done=playback.pending.empty()&&!playback.failed;
